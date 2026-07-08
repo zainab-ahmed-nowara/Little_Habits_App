@@ -19,11 +19,11 @@ class AddHabitActivity : AppCompatActivity() {
             val habitName = etHabitName.text.toString().trim()
 
             if (habitName.isNotEmpty()) {
-                // إرسال البيانات للخلف عبر الـ Intent
+
                 val resultIntent = Intent()
                 resultIntent.putExtra("HABIT_NAME", habitName)
                 setResult(RESULT_OK, resultIntent)
-                finish() // إغلاق هذه الشاشة والعودة للشاشة السابقة
+                finish()
             } else {
                 Toast.makeText(this, "من فضلكِ اكتب اسم العادة أولاً!", Toast.LENGTH_SHORT).show()
             }

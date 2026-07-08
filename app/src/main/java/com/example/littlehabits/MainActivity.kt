@@ -1,5 +1,6 @@
 package com.example.littlehabits
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
@@ -7,11 +8,13 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var habitAdapter: HabitAdapter
-    private val habitList = mutableListOf<Habit>()
+    private var habitList = mutableListOf<Habit>()
 
     private val addHabitLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) {
@@ -23,6 +26,7 @@ class MainActivity : AppCompatActivity() {
                 habitList.add(Habit(newId, habitName, false))
 
                 habitAdapter.notifyItemInserted(habitList.size - 1)
+                saveData()
             }
         }
     }
@@ -31,10 +35,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        if (habitList.isEmpty()) {
-            habitList.add(Habit(1, "Study Kotlin", false))
-            habitList.add(Habit(2, "Study UX", false))
-        }
+        loadData()
 
         val rvHabits = findViewById<RecyclerView>(R.id.rvHabits)
         val fabAddHabit = findViewById<FloatingActionButton>(R.id.fabAddHabit)
@@ -46,6 +47,31 @@ class MainActivity : AppCompatActivity() {
         fabAddHabit.setOnClickListener {
             val intent = Intent(this, AddHabitActivity::class.java)
             addHabitLauncher.launch(intent)
+        }
+    }
+
+    fun saveData() {
+        val sharedPreferences = getSharedPreferences("shared_prefs", Context.MODE_PRIVATE)
+        val editor = sharedPreferences.edit()
+        val gson = Gson()
+        val json = gson.toJson(habitList)
+        editor.putString("habit_list", json)
+        editor.apply()
+    }
+
+    private fun loadData() {
+        val sharedPreferences = getSharedPreferences("shared_prefs", Context.MODE_PRIVATE)
+        val gson = Gson()
+        val json = sharedPreferences.getString("habit_list", null)
+        val type = object : TypeToken<ArrayList<Habit>>() {}.type
+
+        if (json != null) {
+            habitList = gson.fromJson(json, type)
+        } else {
+            habitList = mutableListOf(
+                Habit(1, "Study Kotlin", false),
+                Habit(2, "Study UX", false)
+            )
         }
     }
 }
