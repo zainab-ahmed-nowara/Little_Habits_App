@@ -1,6 +1,7 @@
 package com.example.littlehabits
 
 import android.app.AlertDialog
+import android.graphics.Paint
 import android.os.CountDownTimer
 import android.view.LayoutInflater
 import android.view.View
@@ -8,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import java.util.Locale
 
@@ -33,6 +35,9 @@ class HabitAdapter(private val habits: MutableList<Habit>) : RecyclerView.Adapte
 
         holder.cbHabitDone.setOnCheckedChangeListener(null)
         holder.cbHabitDone.isChecked = currentHabit.isCompleted
+
+        // Apply strikethrough visual state when rendering the row
+        updateTextStrikethrough(holder.tvHabitName, currentHabit.isCompleted)
 
         updateTimerText(holder.tvTimer, currentHabit.remainingSeconds)
 
@@ -60,6 +65,10 @@ class HabitAdapter(private val habits: MutableList<Habit>) : RecyclerView.Adapte
 
         holder.cbHabitDone.setOnCheckedChangeListener { _, isChecked ->
             currentHabit.isCompleted = isChecked
+
+            // Toggle strikethrough visual state immediately on click
+            updateTextStrikethrough(holder.tvHabitName, isChecked)
+
             val context = holder.itemView.context
             if (context is MainActivity) {
                 context.saveData()
@@ -113,6 +122,17 @@ class HabitAdapter(private val habits: MutableList<Habit>) : RecyclerView.Adapte
         val minutes = totalSeconds / 60
         val seconds = totalSeconds % 60
         textView.text = String.format(Locale.getDefault(), "%02d:%02d", minutes, seconds)
+    }
+
+    // Dynamic helper function handles adding/removing the cross line effect
+    private fun updateTextStrikethrough(textView: TextView, isCompleted: Boolean) {
+        if (isCompleted) {
+            textView.paintFlags = textView.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+            textView.setTextColor(ContextCompat.getColor(textView.context, android.R.color.darker_gray))
+        } else {
+            textView.paintFlags = textView.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
+            textView.setTextColor(ContextCompat.getColor(textView.context, android.R.color.black))
+        }
     }
 
     override fun getItemCount(): Int = habits.size
