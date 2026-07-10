@@ -31,6 +31,21 @@
             android:inputType="text" />
     </com.google.android.material.textfield.TextInputLayout>
 
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/etDurationLayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:hint="Duration (in minutes)"
+        app:layout_constraintTop_toBottomOf="@id/etHabitNameLayout">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etDuration"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="number" />
+    </com.google.android.material.textfield.TextInputLayout>
+
     <Button
         android:id="@+id/btnSaveHabit"
         android:layout_width="match_parent"
@@ -38,6 +53,6 @@
         android:layout_marginTop="24dp"
         android:text="Save Habit"
         android:textSize="16sp"
-        app:layout_constraintTop_toBottomOf="@id/etHabitNameLayout" />
+        app:layout_constraintTop_toBottomOf="@id/etDurationLayout" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

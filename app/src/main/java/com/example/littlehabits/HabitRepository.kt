@@ -22,8 +22,8 @@ class HabitRepository(context: Context) {
             gson.fromJson(json, type)
         } else {
             mutableListOf(
-                Habit(1, "Study Kotlin", false),
-                Habit(2, "Study UX", false)
+                Habit(1, "Study Kotlin", false, 1500, 1500),
+                Habit(2, "Study UX", false, 1500, 1500)
             )
         }
     }

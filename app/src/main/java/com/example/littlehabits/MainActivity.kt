@@ -2,6 +2,7 @@ package com.example.littlehabits
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -15,15 +16,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var repository: HabitRepository
     private var habitList = mutableListOf<Habit>()
     private lateinit var tvProgressStatus: TextView
+    private lateinit var progressBar: ProgressBar
 
     private val addHabitLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) {
             val data: Intent? = result.data
             val habitName = data?.getStringExtra("HABIT_NAME")
+            val durationSeconds = data?.getLongExtra("HABIT_DURATION", 1500L) ?: 1500L
 
             if (habitName != null) {
                 val newId = habitList.size + 1
-                habitList.add(Habit(newId, habitName, false))
+                habitList.add(Habit(newId, habitName, false, durationSeconds, durationSeconds))
 
                 habitAdapter.notifyItemInserted(habitList.size - 1)
                 saveData()
@@ -40,6 +43,7 @@ class MainActivity : AppCompatActivity() {
         habitList = repository.loadHabits()
 
         tvProgressStatus = findViewById(R.id.tvProgressStatus)
+        progressBar = findViewById(R.id.progressBar)
         val rvHabits = findViewById<RecyclerView>(R.id.rvHabits)
         val fabAddHabit = findViewById<FloatingActionButton>(R.id.fabAddHabit)
 
@@ -62,9 +66,11 @@ class MainActivity : AppCompatActivity() {
     fun updateProgressHeader() {
         if (habitList.isEmpty()) {
             tvProgressStatus.text = "No habits added yet!"
+            progressBar.progress = 0
             return
         }
         val percentage = repository.calculateProgress(habitList)
         tvProgressStatus.text = "Today's Progress: $percentage%"
+        progressBar.progress = percentage
     }
 }
