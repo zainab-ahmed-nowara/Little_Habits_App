@@ -1,6 +1,5 @@
 package com.example.littlehabits
 
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.TextView
@@ -9,12 +8,11 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var habitAdapter: HabitAdapter
+    private lateinit var repository: HabitRepository
     private var habitList = mutableListOf<Habit>()
     private lateinit var tvProgressStatus: TextView
 
@@ -38,7 +36,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        loadData()
+        repository = HabitRepository(this)
+        habitList = repository.loadHabits()
 
         tvProgressStatus = findViewById(R.id.tvProgressStatus)
         val rvHabits = findViewById<RecyclerView>(R.id.rvHabits)
@@ -57,12 +56,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun saveData() {
-        val sharedPreferences = getSharedPreferences("shared_prefs", Context.MODE_PRIVATE)
-        val editor = sharedPreferences.edit()
-        val gson = Gson()
-        val json = gson.toJson(habitList)
-        editor.putString("habit_list", json)
-        editor.apply()
+        repository.saveHabits(habitList)
     }
 
     fun updateProgressHeader() {
@@ -70,24 +64,7 @@ class MainActivity : AppCompatActivity() {
             tvProgressStatus.text = "No habits added yet!"
             return
         }
-        val completedCount = habitList.count { it.isCompleted }
-        val percentage = (completedCount * 100) / habitList.size
+        val percentage = repository.calculateProgress(habitList)
         tvProgressStatus.text = "Today's Progress: $percentage%"
-    }
-
-    private fun loadData() {
-        val sharedPreferences = getSharedPreferences("shared_prefs", Context.MODE_PRIVATE)
-        val gson = Gson()
-        val json = sharedPreferences.getString("habit_list", null)
-        val type = object : TypeToken<ArrayList<Habit>>() {}.type
-
-        if (json != null) {
-            habitList = gson.fromJson(json, type)
-        } else {
-            habitList = mutableListOf(
-                Habit(1, "Study Kotlin", false),
-                Habit(2, "Study UX", false)
-            )
-        }
     }
 }
