@@ -3,6 +3,7 @@ package com.example.littlehabits
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -15,6 +16,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var habitAdapter: HabitAdapter
     private var habitList = mutableListOf<Habit>()
+    private lateinit var tvProgressStatus: TextView
 
     private val addHabitLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) {
@@ -27,6 +29,7 @@ class MainActivity : AppCompatActivity() {
 
                 habitAdapter.notifyItemInserted(habitList.size - 1)
                 saveData()
+                updateProgressHeader()
             }
         }
     }
@@ -37,6 +40,7 @@ class MainActivity : AppCompatActivity() {
 
         loadData()
 
+        tvProgressStatus = findViewById(R.id.tvProgressStatus)
         val rvHabits = findViewById<RecyclerView>(R.id.rvHabits)
         val fabAddHabit = findViewById<FloatingActionButton>(R.id.fabAddHabit)
 
@@ -48,6 +52,8 @@ class MainActivity : AppCompatActivity() {
             val intent = Intent(this, AddHabitActivity::class.java)
             addHabitLauncher.launch(intent)
         }
+
+        updateProgressHeader()
     }
 
     fun saveData() {
@@ -57,6 +63,16 @@ class MainActivity : AppCompatActivity() {
         val json = gson.toJson(habitList)
         editor.putString("habit_list", json)
         editor.apply()
+    }
+
+    fun updateProgressHeader() {
+        if (habitList.isEmpty()) {
+            tvProgressStatus.text = "No habits added yet!"
+            return
+        }
+        val completedCount = habitList.count { it.isCompleted }
+        val percentage = (completedCount * 100) / habitList.size
+        tvProgressStatus.text = "Today's Progress: $percentage%"
     }
 
     private fun loadData() {

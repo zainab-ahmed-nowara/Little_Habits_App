@@ -38,6 +38,7 @@ class HabitAdapter(private val habits: MutableList<Habit>) : RecyclerView.Adapte
             val context = holder.itemView.context
             if (context is MainActivity) {
                 context.saveData()
+                context.updateProgressHeader()
             }
         }
 
@@ -53,6 +54,7 @@ class HabitAdapter(private val habits: MutableList<Habit>) : RecyclerView.Adapte
                         notifyItemRemoved(currentPosition)
                         if (context is MainActivity) {
                             context.saveData()
+                            context.updateProgressHeader()
                         }
                     }
                 }
