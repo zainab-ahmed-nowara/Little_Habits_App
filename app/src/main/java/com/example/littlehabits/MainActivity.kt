@@ -1,76 +1,156 @@
 package com.example.littlehabits
 
-import android.content.Intent
-import android.os.Bundle
-import android.widget.ProgressBar
-import android.widget.TextView
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.floatingactionbutton.FloatingActionButton
+import android.app.DatePickerDialog
+import android.content.Intent 
+import android.os.Bundle 
+import android.view.View
+import android.widget.ImageButton
+import android.widget.ProgressBar 
+import android.widget.TextView 
+import androidx.activity.result.contract.ActivityResultContracts 
+import androidx.appcompat.app.AppCompatActivity 
+import androidx.recyclerview.widget.LinearLayoutManager 
+import androidx.recyclerview.widget.RecyclerView 
+import com.google.android.material.floatingactionbutton.FloatingActionButton 
+import java.util.Calendar
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var habitAdapter: HabitAdapter
-    private lateinit var repository: HabitRepository
-    private var habitList = mutableListOf<Habit>()
-    private lateinit var tvProgressStatus: TextView
-    private lateinit var progressBar: ProgressBar
+    private lateinit var habitAdapter: HabitAdapter 
+    private lateinit var repository: HabitRepository 
+    private var habitList = mutableListOf<Habit>() 
+    private lateinit var tvProgressStatus: TextView 
+    private lateinit var progressBar: ProgressBar 
+    private lateinit var tvCurrentDateLabel: TextView
+    private lateinit var fabAddHabit: FloatingActionButton 
 
-    private val addHabitLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == RESULT_OK) {
-            val data: Intent? = result.data
-            val habitName = data?.getStringExtra("HABIT_NAME")
-            val durationSeconds = data?.getLongExtra("HABIT_DURATION", 1500L) ?: 1500L
+    // Tracks which date the user is actively viewing
+    private var selectedDateKey: String = ""
 
-            if (habitName != null) {
+    private val addHabitLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result -> 
+        if (result.resultCode == RESULT_OK) { 
+            val data: Intent? = result.data 
+            val habitName = data?.getStringExtra("HABIT_NAME") 
+            val durationSeconds = data?.getLongExtra("HABIT_DURATION", 1500L) ?: 1500L 
+
+            if (habitName != null) { 
                 val newId = habitList.size + 1
-                habitList.add(Habit(newId, habitName, false, durationSeconds, durationSeconds))
+                habitList.add(Habit(newId, habitName, false, durationSeconds, durationSeconds)) 
 
-                habitAdapter.notifyItemInserted(habitList.size - 1)
-                saveData()
-                updateProgressHeader()
+                habitAdapter.notifyItemRangeInserted(habitList.size - 1, 1)
+                saveData() 
+
+                repository.saveMasterTemplate(habitList)
+                updateProgressHeader() 
             }
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        super.onCreate(savedInstanceState) 
+        setContentView(R.layout.activity_main) 
 
-        repository = HabitRepository(this)
-        habitList = repository.loadHabits()
+        repository = HabitRepository(this) 
 
-        tvProgressStatus = findViewById(R.id.tvProgressStatus)
-        progressBar = findViewById(R.id.progressBar)
-        val rvHabits = findViewById<RecyclerView>(R.id.rvHabits)
-        val fabAddHabit = findViewById<FloatingActionButton>(R.id.fabAddHabit)
+        // Default on launch to today's date context
+        selectedDateKey = DateUtils.getTodayDateString()
 
-        rvHabits.layoutManager = LinearLayoutManager(this)
-        habitAdapter = HabitAdapter(habitList)
-        rvHabits.adapter = habitAdapter
+        tvProgressStatus = findViewById(R.id.tvProgressStatus) 
+        progressBar = findViewById(R.id.progressBar) 
+        tvCurrentDateLabel = findViewById(R.id.tvCurrentDateLabel)
+        val rvHabits = findViewById<RecyclerView>(R.id.rvHabits) 
+        fabAddHabit = findViewById(R.id.fabAddHabit) 
+        val btnSelectDate = findViewById<ImageButton>(R.id.btnSelectDate)
 
-        fabAddHabit.setOnClickListener {
-            val intent = Intent(this, AddHabitActivity::class.java)
-            addHabitLauncher.launch(intent)
+        rvHabits.layoutManager = LinearLayoutManager(this) 
+
+        // Load structural initial dataset
+        loadDataForSelectedDate()
+
+        habitAdapter = HabitAdapter(habitList) 
+        rvHabits.adapter = habitAdapter 
+
+        fabAddHabit.setOnClickListener { 
+            val intent = Intent(this, AddHabitActivity::class.java) 
+            addHabitLauncher.launch(intent) 
         }
 
+        // Calendar Button Click Logic
+        btnSelectDate.setOnClickListener {
+            showDatePicker()
+        }
+    }
+
+    private fun loadDataForSelectedDate() {
+        val habitsData = repository.loadHabitsForDate(selectedDateKey)
+        habitList.clear()
+        habitList.addAll(habitsData)
+
+        if (::habitAdapter.isInitialized) {
+            habitAdapter.notifyDataSetChanged()
+        }
+
+        // Update headers and restrict FAB operations on historical dates
         updateProgressHeader()
+        updateUiForSelectedDate()
+    }
+
+    private fun showDatePicker() {
+        // Default fallback to the current system date
+        val calendar = Calendar.getInstance()
+        var year = calendar.get(Calendar.YEAR)
+        var month = calendar.get(Calendar.MONTH)
+        var day = calendar.get(Calendar.DAY_OF_MONTH)
+
+        // Parse the currently selected preview date key (e.g., "2026-07-11") if it is valid
+        try {
+            val dateParts = selectedDateKey.split("-")
+            if (dateParts.size == 3) {
+                year = dateParts[0].toInt()
+                month = dateParts[1].toInt() - 1 // Calendar months are 0-indexed (0 = January)
+                day = dateParts[2].toInt()
+            }
+        } catch (e: Exception) {
+            // If parsing fails for any reason, it safely falls back to the current day setup
+            e.printStackTrace()
+        }
+
+        // Pass the parsed preview dates so the calendar highlights them on open
+        val datePickerDialog = DatePickerDialog(this, { _, selYear, selMonth, selDay ->
+            val formattedMonth = String.format("%02d", selMonth + 1)
+            val formattedDay = String.format("%02d", selDay)
+
+            selectedDateKey = "$selYear-$formattedMonth-$formattedDay"
+            loadDataForSelectedDate()
+        }, year, month, day)
+
+        datePickerDialog.show()
+    }
+
+    private fun updateUiForSelectedDate() {
+        val today = DateUtils.getTodayDateString()
+        if (selectedDateKey == today) {
+            tvCurrentDateLabel.text = "Today"
+            fabAddHabit.visibility = View.VISIBLE 
+        } else {
+            tvCurrentDateLabel.text = "Viewing History: $selectedDateKey"
+            // Hide adding features on old records to avoid timeline corruption
+            fabAddHabit.visibility = View.GONE
+        }
     }
 
     fun saveData() {
-        repository.saveHabits(habitList)
+        repository.saveHabitsForDate(selectedDateKey, habitList)
     }
 
     fun updateProgressHeader() {
-        if (habitList.isEmpty()) {
-            tvProgressStatus.text = "No habits added yet!"
-            progressBar.progress = 0
-            return
+        if (habitList.isEmpty()) { 
+            tvProgressStatus.text = "No habits recorded!"
+            progressBar.progress = 0 
+            return 
         }
-        val percentage = repository.calculateProgress(habitList)
-        tvProgressStatus.text = "Today's Progress: $percentage%"
-        progressBar.progress = percentage
+        val percentage = repository.calculateProgress(habitList) 
+        tvProgressStatus.text = "Progress: $percentage%"
+        progressBar.progress = percentage 
     }
 }

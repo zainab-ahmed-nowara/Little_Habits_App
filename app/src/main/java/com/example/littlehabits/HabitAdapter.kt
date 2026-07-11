@@ -6,9 +6,10 @@ import android.os.CountDownTimer
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.CheckBox
+import android.widget.ImageButton
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog as AppCompatAlertDialog
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import java.util.Locale
@@ -21,7 +22,8 @@ class HabitAdapter(private val habits: MutableList<Habit>) : RecyclerView.Adapte
         val tvHabitName: TextView = itemView.findViewById(R.id.tvHabitName)
         val cbHabitDone: CheckBox = itemView.findViewById(R.id.cbHabitDone)
         val tvTimer: TextView = itemView.findViewById(R.id.tvTimer)
-        val btnStartTimer: Button = itemView.findViewById(R.id.btnStartTimer)
+        val btnStartTimer: ImageButton = itemView.findViewById(R.id.btnStartTimer)
+        val btnResetTimer: ImageButton = itemView.findViewById(R.id.btnResetTimer) // Added reset button reference
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): HabitViewHolder {
@@ -36,37 +38,55 @@ class HabitAdapter(private val habits: MutableList<Habit>) : RecyclerView.Adapte
         holder.cbHabitDone.setOnCheckedChangeListener(null)
         holder.cbHabitDone.isChecked = currentHabit.isCompleted
 
-        // Apply strikethrough visual state when rendering the row
         updateTextStrikethrough(holder.tvHabitName, currentHabit.isCompleted)
-
         updateTimerText(holder.tvTimer, currentHabit.remainingSeconds)
 
         activeTimers[currentHabit.id]?.cancel()
 
+        // Set up initial play/pause icon state
         if (activeTimers.containsKey(currentHabit.id)) {
-            holder.btnStartTimer.text = "Pause"
+            holder.btnStartTimer.setImageResource(android.R.drawable.ic_media_pause)
             startCountDown(holder, currentHabit)
         } else {
-            holder.btnStartTimer.text = "Start"
+            holder.btnStartTimer.setImageResource(android.R.drawable.ic_media_play)
         }
 
+        // Play / Pause Button Listener
         holder.btnStartTimer.setOnClickListener {
+            val context = holder.itemView.context
             if (activeTimers.containsKey(currentHabit.id)) {
+                // Pause action
                 activeTimers[currentHabit.id]?.cancel()
                 activeTimers.remove(currentHabit.id)
-                holder.btnStartTimer.text = "Start"
-                val context = holder.itemView.context
+                holder.btnStartTimer.setImageResource(android.R.drawable.ic_media_play)
                 if (context is MainActivity) context.saveData()
             } else {
-                holder.btnStartTimer.text = "Pause"
-                startCountDown(holder, currentHabit)
+                // Play action (only works if time remains)
+                if (currentHabit.remainingSeconds > 0L) {
+                    holder.btnStartTimer.setImageResource(android.R.drawable.ic_media_pause)
+                    startCountDown(holder, currentHabit)
+                }
             }
+        }
+
+        // Dedicated Reset Button Listener
+        holder.btnResetTimer.setOnClickListener {
+            val context = holder.itemView.context
+
+            // Cancel running timer if active
+            activeTimers[currentHabit.id]?.cancel()
+            activeTimers.remove(currentHabit.id)
+
+            // Reset timing values and swap back to Play state graphic
+            currentHabit.remainingSeconds = currentHabit.totalTimerSeconds
+            updateTimerText(holder.tvTimer, currentHabit.remainingSeconds)
+            holder.btnStartTimer.setImageResource(android.R.drawable.ic_media_play)
+
+            if (context is MainActivity) context.saveData()
         }
 
         holder.cbHabitDone.setOnCheckedChangeListener { _, isChecked ->
             currentHabit.isCompleted = isChecked
-
-            // Toggle strikethrough visual state immediately on click
             updateTextStrikethrough(holder.tvHabitName, isChecked)
 
             val context = holder.itemView.context
@@ -110,8 +130,11 @@ class HabitAdapter(private val habits: MutableList<Habit>) : RecyclerView.Adapte
             override fun onFinish() {
                 habit.remainingSeconds = 0
                 updateTimerText(holder.tvTimer, 0)
-                holder.btnStartTimer.text = "Start"
+                holder.btnStartTimer.setImageResource(android.R.drawable.ic_media_play)
                 activeTimers.remove(habit.id)
+
+                val context = holder.itemView.context
+                if (context is MainActivity) context.saveData()
             }
         }
         timer.start()
@@ -124,7 +147,6 @@ class HabitAdapter(private val habits: MutableList<Habit>) : RecyclerView.Adapte
         textView.text = String.format(Locale.getDefault(), "%02d:%02d", minutes, seconds)
     }
 
-    // Dynamic helper function handles adding/removing the cross line effect
     private fun updateTextStrikethrough(textView: TextView, isCompleted: Boolean) {
         if (isCompleted) {
             textView.paintFlags = textView.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
