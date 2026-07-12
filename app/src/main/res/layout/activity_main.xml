@@ -3,6 +3,7 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://tools.android.com/tools"
+    xmlns:tools2="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:padding="16dp"
@@ -13,11 +14,11 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Little Habits"
+        android:textColor="@color/Purple_700"
         android:textSize="28sp"
         android:textStyle="bold"
-        android:textColor="@color/Purple_700"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent" /> 
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <!-- Added Calendar View Button -->
     <ImageButton
@@ -27,34 +28,35 @@
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="Select History Date"
         android:src="@android:drawable/ic_menu_my_calendar"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <!-- Dynamic Day Label Indicator (e.g., "Viewing: 2026-07-11") -->
+
     <TextView
         android:id="@+id/tvCurrentDateLabel"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="12dp"
         android:text="Today"
-        android:textStyle="italic"
-        android:textSize="21sp"
         android:textColor="@android:color/holo_orange_light"
-        app:layout_constraintTop_toBottomOf="@id/tvTitle"
-        app:layout_constraintStart_toStartOf="parent" />
+        android:textSize="21sp"
+        android:textStyle="italic"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/btnSelectDate" />
 
     <ProgressBar
         android:id="@+id/progressBar"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="60dp"
-        android:layout_height="60dp"
+        android:layout_height="30dp"
         android:layout_marginTop="12dp"
+        android:indeterminate="false"
         android:max="100"
         android:progress="0"
         android:progressTint="@color/Purple_700"
-        android:indeterminate="false"
-        app:layout_constraintTop_toBottomOf="@id/tvCurrentDateLabel"
-        app:layout_constraintStart_toStartOf="parent" /> 
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tvCurrentDateLabel" />
 
     <TextView
         android:id="@+id/tvProgressStatus"
@@ -66,7 +68,21 @@
         android:textColor="@android:color/holo_green_light"
         app:layout_constraintTop_toTopOf="@id/progressBar"
         app:layout_constraintBottom_toBottomOf="@id/progressBar"
-        app:layout_constraintStart_toEndOf="@id/progressBar" /> 
+        app:layout_constraintStart_toEndOf="@id/progressBar" />
+
+    <TextView
+        android:id="@+id/tvStreakBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:layout_marginBottom="21dp"
+        android:text="🔥 Streak: 0 Days"
+        android:textColor="#FF5722"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toTopOf="@+id/progressBar"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/tvTitle" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvHabits"
@@ -77,7 +93,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        tools:listitem="@layout/item_habit" /> 
+        tools:listitem="@layout/item_habit" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabAddHabit"
